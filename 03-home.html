@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskMaster - Modo Foco</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0A0F;
+    --surface: #111118;
+    --card: #18181F;
+    --border: #2A2A35;
+    --accent: #C8FF57;
+    --accent2: #57A8FF;
+    --text: #F2F2F5;
+    --muted: #7A7A8A;
+    --danger: #FF5757;
+    --warning: #FFB547;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  .bg-radial {
+    position: fixed;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(200,255,87,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    transition: background 0.5s;
+  }
+
+  .bg-radial.running {
+    background: radial-gradient(circle, rgba(200,255,87,0.1) 0%, transparent 70%);
+    animation: pulse-bg 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-bg {
+    0%, 100% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+    50% { transform: translate(-50%,-50%) scale(1.08); opacity: 0.8; }
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(10,10,15,0.9);
+    backdrop-filter: blur(20px);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .back-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.2s;
+  }
+
+  .back-link:hover { color: var(--text); }
+  .back-link svg { width: 18px; height: 18px; }
+
+  .topbar-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .session-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(200,255,87,0.1);
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+
+  .page {
+    padding: 32px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    padding-bottom: 100px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .mode-tabs {
+    display: flex;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    width: 100%;
+  }
+
+  .mode-tab {
+    flex: 1;
+    text-align: center;
+    padding: 9px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-tab.active {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .timer-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+  }
+
+  .timer-ring {
+    position: relative;
+    width: 240px;
+    height: 240px;
+  }
+
+  .timer-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: rotate(-90deg);
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 6;
+  }
+
+  .ring-fill {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 691.15;
+    stroke-dashoffset: 172.79;
+    transition: stroke-dashoffset 1s linear;
+  }
+
+  .timer-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .timer-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 52px;
+    font-weight: 500;
+    letter-spacing: -2px;
+    line-height: 1;
+  }
+
+  .timer-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .ctrl-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .ctrl-btn:hover { border-color: var(--muted); color: var(--text); }
+  .ctrl-btn svg { width: 20px; height: 20px; }
+
+  .play-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+    background: var(--accent);
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 8px 24px rgba(200,255,87,0.3);
+  }
+
+  .play-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 12px 32px rgba(200,255,87,0.45);
+  }
+
+  .play-btn svg { width: 28px; height: 28px; color: var(--bg); }
+  .play-btn.paused svg { margin-left: 3px; }
+
+  .current-task-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .task-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .task-card-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .task-card-switch {
+    font-size: 12px;
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .task-card-switch:hover { text-decoration: underline; }
+
+  .task-card-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .task-card-tag {
+    display: inline-flex;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255,87,87,0.12);
+    color: var(--danger);
+  }
+
+  .sessions-info {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .stat-value span {
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  .tip-card {
+    background: rgba(200,255,87,0.05);
+    border: 1px solid rgba(200,255,87,0.15);
+    border-radius: 14px;
+    padding: 14px 16px;
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .tip-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: rgba(200,255,87,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .tip-icon svg { width: 16px; height: 16px; }
+
+  .tip-text {
+    flex: 1;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .tip-text strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .navbar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: rgba(17,17,24,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    padding: 12px 32px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--muted);
+    transition: color 0.2s;
+    font-size: 11px;
+  }
+
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-item.active { color: var(--accent); }
+
+  .nav-add {
+    width: 52px;
+    height: 52px;
+    background: var(--accent);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+    margin-top: -24px;
+  }
+
+  .nav-add:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(200,255,87,0.35); }
+  .nav-add svg { width: 24px; height: 24px; color: var(--bg); }
+</style>
+</head>
+<body>
+
+<div class="bg-radial" id="bgRadial"></div>
+
+<div class="topbar">
+  <a class="back-link" href="04-tasks.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M19 12H5M12 5l-7 7 7 7"/>
+    </svg>
+    Voltar
+  </a>
+  <div class="topbar-title">Modo Foco</div>
+  <div class="session-badge">Sessao 3/4</div>
+</div>
+
+<div class="page">
+  <div class="mode-tabs">
+    <div class="mode-tab active" onclick="switchMode(this,'25:00','Foco')">Foco</div>
+    <div class="mode-tab" onclick="switchMode(this,'05:00','Pausa curta')">Pausa curta</div>
+    <div class="mode-tab" onclick="switchMode(this,'15:00','Pausa longa')">Pausa longa</div>
+  </div>
+
+  <div class="timer-wrap">
+    <div class="timer-ring">
+      <svg class="timer-svg" width="240" height="240" viewBox="0 0 240 240">
+        <circle class="ring-bg" cx="120" cy="120" r="110"/>
+        <circle class="ring-fill" id="ringFill" cx="120" cy="120" r="110"/>
+      </svg>
+      <div class="timer-inner">
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-label" id="timerLabel">Foco</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn" onclick="resetTimer()" title="Reiniciar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+
+      <button class="play-btn paused" id="playBtn" onclick="togglePlay()">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+      </button>
+
+      <button class="ctrl-btn" onclick="skipSession()" title="Pular sessao">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="current-task-card">
+    <div class="task-card-header">
+      <div class="task-card-label">Tarefa atual</div>
+      <div class="task-card-switch">Trocar tarefa</div>
+    </div>
+    <div class="task-card-name">Entregar proposta para cliente</div>
+    <div class="task-card-tag">Urgente</div>
+  </div>
+
+  <div class="sessions-info">
+    <div class="stat-card">
+      <div class="stat-value"><span>3</span>/4</div>
+      <div class="stat-label">Sessoes hoje</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value"><span>75</span>min</div>
+      <div class="stat-label">Tempo focado</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value"><span>4</span></div>
+      <div class="stat-label">Tarefas feitas</div>
+    </div>
+  </div>
+
+  <div class="tip-card">
+    <div class="tip-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+    </div>
+    <div class="tip-text">
+      <strong>Dica de produtividade:</strong> Mantenha o celular virado para baixo durante a sessao de foco. Notificacoes podem reduzir seu foco em ate 40%.
+    </div>
+  </div>
+</div>
+
+<nav class="navbar">
+  <a class="nav-item" href="03-home.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    </svg>
+    Inicio
+  </a>
+  <a class="nav-item" href="04-tasks.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+      <line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/>
+      <line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+    Tarefas
+  </a>
+  <a class="nav-add" href="04-tasks.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </a>
+  <a class="nav-item active" href="05-focus.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/>
+      <line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/>
+      <line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
+    </svg>
+    Foco
+  </a>
+  <a class="nav-item" href="03-home.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+    Perfil
+  </a>
+</nav>
+
+<script>
+  const CIRCUMFERENCE = 2 * Math.PI * 110;
+  let totalSeconds = 25 * 60;
+  let remaining = totalSeconds;
+  let running = false;
+  let interval = null;
+
+  const display = document.getElementById('timerDisplay');
+  const ringFill = document.getElementById('ringFill');
+  const playBtn = document.getElementById('playBtn');
+  const playIcon = document.getElementById('playIcon');
+  const bgRadial = document.getElementById('bgRadial');
+
+  ringFill.style.strokeDasharray = CIRCUMFERENCE;
+
+  function updateRing() {
+    const progress = remaining / totalSeconds;
+    const offset = CIRCUMFERENCE * (1 - progress);
+    ringFill.style.strokeDashoffset = offset;
+  }
+
+  function updateDisplay() {
+    const m = Math.floor(remaining / 60).toString().padStart(2,'0');
+    const s = (remaining % 60).toString().padStart(2,'0');
+    display.textContent = m + ':' + s;
+  }
+
+  function togglePlay() {
+    if (running) {
+      clearInterval(interval);
+      running = false;
+      playIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
+      bgRadial.classList.remove('running');
+    } else {
+      running = true;
+      playIcon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+      bgRadial.classList.add('running');
+      interval = setInterval(() => {
+        if (remaining <= 0) {
+          clearInterval(interval);
+          running = false;
+          bgRadial.classList.remove('running');
+          return;
+        }
+        remaining--;
+        updateDisplay();
+        updateRing();
+      }, 1000);
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(interval);
+    running = false;
+    remaining = totalSeconds;
+    updateDisplay();
+    updateRing();
+    playIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
+    bgRadial.classList.remove('running');
+  }
+
+  function skipSession() {
+    resetTimer();
+  }
+
+  function switchMode(el, time, label) {
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const parts = time.split(':');
+    totalSeconds = parseInt(parts[0]) * 60 + parseInt(parts[1]);
+    remaining = totalSeconds;
+    document.getElementById('timerLabel').textContent = label;
+    clearInterval(interval);
+    running = false;
+    bgRadial.classList.remove('running');
+    playIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
+    updateDisplay();
+    updateRing();
+  }
+
+  updateRing();
+</script>
+</body>
+</html>

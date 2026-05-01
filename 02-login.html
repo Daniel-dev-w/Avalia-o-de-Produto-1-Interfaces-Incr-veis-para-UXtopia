@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskMaster - Tarefas</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0A0F;
+    --surface: #111118;
+    --card: #18181F;
+    --border: #2A2A35;
+    --accent: #C8FF57;
+    --accent2: #57A8FF;
+    --text: #F2F2F5;
+    --muted: #7A7A8A;
+    --danger: #FF5757;
+    --warning: #FFB547;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    overflow-x: hidden;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(20px);
+    padding: 16px 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .topbar-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .topbar-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  .search-bar {
+    position: relative;
+    margin-bottom: 14px;
+  }
+
+  .search-bar svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+  }
+
+  .search-bar input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px 12px 42px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-bar input:focus { border-color: var(--accent); }
+  .search-bar input::placeholder { color: var(--muted); }
+
+  .filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 14px;
+    scrollbar-width: none;
+  }
+
+  .filters::-webkit-scrollbar { display: none; }
+
+  .filter-chip {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .filter-chip.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  .filter-chip:hover:not(.active) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+
+  .page {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-bottom: 100px;
+  }
+
+  .day-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .day-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 2px;
+  }
+
+  .day-label-text {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .day-label-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .day-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: rgba(200,255,87,0.1);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .task-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .task-item:hover {
+    border-color: rgba(200,255,87,0.25);
+    background: #1C1C25;
+  }
+
+  .task-item.done { opacity: 0.55; }
+
+  .task-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+
+  .task-item.done .task-check {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .task-item.done .task-check::after {
+    content: '';
+    display: block;
+    width: 5px;
+    height: 9px;
+    border-right: 2px solid var(--bg);
+    border-bottom: 2px solid var(--bg);
+    transform: rotate(45deg) translate(-1px,-1px);
+  }
+
+  .task-body { flex: 1; min-width: 0; }
+
+  .task-name {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .task-item.done .task-name {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .task-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+
+  .task-tag {
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .tag-work { background: rgba(87,168,255,0.12); color: var(--accent2); }
+  .tag-personal { background: rgba(200,255,87,0.12); color: var(--accent); }
+  .tag-urgent { background: rgba(255,87,87,0.12); color: var(--danger); }
+  .tag-health { background: rgba(255,181,71,0.12); color: var(--warning); }
+
+  .task-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .prio-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .prio-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .prio-high .prio-dot { background: var(--danger); }
+  .prio-high .prio-badge { color: var(--danger); }
+  .prio-mid .prio-dot { background: var(--warning); }
+  .prio-mid .prio-badge { color: var(--warning); }
+  .prio-low .prio-dot { background: var(--muted); }
+  .prio-low .prio-badge { color: var(--muted); }
+
+  .task-time { font-size: 12px; color: var(--muted); }
+
+  .new-task-btn {
+    position: fixed;
+    bottom: 90px;
+    right: 20px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 16px;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(200,255,87,0.35);
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .new-task-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(200,255,87,0.45); }
+  .new-task-btn svg { width: 24px; height: 24px; }
+
+  .navbar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: rgba(17,17,24,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    padding: 12px 32px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--muted);
+    transition: color 0.2s;
+    font-size: 11px;
+  }
+
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-item.active { color: var(--accent); }
+
+  .nav-add {
+    width: 52px;
+    height: 52px;
+    background: var(--accent);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+    margin-top: -24px;
+  }
+
+  .nav-add:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(200,255,87,0.35); }
+  .nav-add svg { width: 24px; height: 24px; color: var(--bg); }
+
+  .empty-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 60px 20px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .empty-state svg { width: 48px; height: 48px; opacity: 0.4; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div class="topbar-title">Minhas Tarefas</div>
+    <div class="topbar-actions">
+      <div class="icon-btn" title="Filtrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+      </div>
+      <div class="icon-btn" title="Ordenar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="7" y1="12" x2="17" y2="12"/>
+          <line x1="10" y1="18" x2="14" y2="18"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-bar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input type="text" placeholder="Buscar tarefas...">
+  </div>
+
+  <div class="filters">
+    <div class="filter-chip active">Todas</div>
+    <div class="filter-chip">Hoje</div>
+    <div class="filter-chip">Trabalho</div>
+    <div class="filter-chip">Pessoal</div>
+    <div class="filter-chip">Urgente</div>
+    <div class="filter-chip">Concluidas</div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="day-section">
+    <div class="day-label">
+      <div class="day-label-text">Hoje</div>
+      <div class="day-badge">5 tarefas</div>
+      <div class="day-label-line"></div>
+    </div>
+
+    <a class="task-item done" href="05-focus.html">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-name">Reuniao de alinhamento com equipe</div>
+        <div class="task-meta">
+          <div class="task-tag tag-work">Trabalho</div>
+          <span>Sala de reunioes A</span>
+        </div>
+      </div>
+      <div class="task-right prio-high">
+        <div class="prio-badge"><div class="prio-dot"></div>Alta</div>
+        <div class="task-time">09:00</div>
+      </div>
+    </a>
+
+    <a class="task-item done" href="05-focus.html">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-name">Revisar relatorio mensal</div>
+        <div class="task-meta">
+          <div class="task-tag tag-work">Trabalho</div>
+        </div>
+      </div>
+      <div class="task-right prio-mid">
+        <div class="prio-badge"><div class="prio-dot"></div>Media</div>
+        <div class="task-time">11:00</div>
+      </div>
+    </a>
+
+    <a class="task-item" href="05-focus.html">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-name">Entregar proposta para cliente</div>
+        <div class="task-meta">
+          <div class="task-tag tag-urgent">Urgente</div>
+          <span>Prazo: hoje</span>
+        </div>
+      </div>
+      <div class="task-right prio-high">
+        <div class="prio-badge"><div class="prio-dot"></div>Alta</div>
+        <div class="task-time">14:00</div>
+      </div>
+    </a>
+
+    <a class="task-item" href="05-focus.html">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-name">Academia - treino de costas</div>
+        <div class="task-meta">
+          <div class="task-tag tag-health">Saude</div>
+          <span>SmartFit Centro</span>
+        </div>
+      </div>
+      <div class="task-right prio-low">
+        <div class="prio-badge"><div class="prio-dot"></div>Baixa</div>
+        <div class="task-time">18:30</div>
+      </div>
+    </a>
+
+    <a class="task-item" href="05-focus.html">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-name">Estudar modulo 4 do curso</div>
+        <div class="task-meta">
+          <div class="task-tag tag-personal">Pessoal</div>
+          <span>~45 min</span>
+        </div>
+      </div>
+      <div class="task-right prio-mid">
+        <div class="prio-badge"><div class="prio-dot"></div>Media</div>
+        <div class="task-time">20:00</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="day-section">
+    <div class="day-label">
+      <div class="day-label-text">Amanha</div>
+      <div class="day-badge">3 tarefas</div>
+      <div class="day-label-line"></div>
+    </div>
+
+    <a class="task-item" href="05-focus.html">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-name">Apresentacao de resultados Q2</div>
+        <div class="task-meta">
+          <div class="task-tag tag-work">Trabalho</div>
+          <span>Sala principal</span>
+        </div>
+      </div>
+      <div class="task-right prio-high">
+        <div class="prio-badge"><div class="prio-dot"></div>Alta</div>
+        <div class="task-time">10:00</div>
+      </div>
+    </a>
+
+    <a class="task-item" href="05-focus.html">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-name">Consulta com dentista</div>
+        <div class="task-meta">
+          <div class="task-tag tag-health">Saude</div>
+          <span>Clinica Central</span>
+        </div>
+      </div>
+      <div class="task-right prio-mid">
+        <div class="prio-badge"><div class="prio-dot"></div>Media</div>
+        <div class="task-time">15:30</div>
+      </div>
+    </a>
+
+    <a class="task-item" href="05-focus.html">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-name">Ler capitulos 7 e 8 do livro</div>
+        <div class="task-meta">
+          <div class="task-tag tag-personal">Pessoal</div>
+        </div>
+      </div>
+      <div class="task-right prio-low">
+        <div class="prio-badge"><div class="prio-dot"></div>Baixa</div>
+        <div class="task-time">21:00</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<a class="new-task-btn" href="05-focus.html">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+  </svg>
+</a>
+
+<nav class="navbar">
+  <a class="nav-item" href="03-home.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    </svg>
+    Inicio
+  </a>
+  <a class="nav-item active" href="04-tasks.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+      <line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/>
+      <line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+    Tarefas
+  </a>
+  <a class="nav-add" href="05-focus.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </a>
+  <a class="nav-item" href="05-focus.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/>
+      <line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/>
+      <line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
+    </svg>
+    Foco
+  </a>
+  <a class="nav-item" href="03-home.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+    Perfil
+  </a>
+</nav>
+</body>
+</html>
